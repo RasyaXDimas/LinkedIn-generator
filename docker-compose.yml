@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: linkedin-generator-api
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENVIRONMENT=production
+      - DEBUG=false
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - HOST=0.0.0.0
+      - PORT=8000
+      - WORKERS=2
+      - RATE_LIMIT_REQUESTS=10
+      - RATE_LIMIT_PERIOD=60
+      - OPENCODE_API_KEY=${OPENCODE_API_KEY}
+      - OPENCODE_BASE_URL=${OPENCODE_BASE_URL:-https://opencode.ai/zen/go/v1}
+      - OPENCODE_MODEL=${OPENCODE_MODEL:-kimi-k2.5}
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - linkedin-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Optional: Redis untuk caching (v1.1+)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: linkedin-generator-redis
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis-data:/data
+  #   restart: unless-stopped
+  #   networks:
+  #     - linkedin-network
+
+networks:
+  linkedin-network:
+    driver: bridge
+
+# volumes:
+#   redis-data:
